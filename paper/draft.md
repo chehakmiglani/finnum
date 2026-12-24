@@ -47,10 +47,13 @@ double its digit-level arithmetic accuracy, though no scheme generalises to long
 - **Number tokenization:** Singh & Strouse 2024 (Tokenization Counts); NumeroLogic 2024.
 - **Continuous and single-token number encodings:** xVal (Golkar et al., 2023); FoNE (Zhou et al.,
   ICLR 2026); BitTokens (Kreitner et al., 2025); value-aware representations (Dutulescu et al.,
-  2026). **[CITATION NEEDED: interleaved text and number embeddings, 2024]**
+  2026); interleaved text and number embeddings with a routing layer over xVal (Alberts et al.,
+  2024).
 - **Units:** CONE (2026), which is unit-aware but encoder-only.
 - **Table serialization and token cost:** TOON (Schopplich, 2025) and JTON (Nandakishore, 2026);
-  benchmark study of token-optimized formats (Kutschka, 2026). **[CITATION NEEDED: 11-format comparison, 2025]**
+  benchmark study of token-optimized formats (Kutschka, 2026). An industry benchmark over 11 table
+  serializations (Improving Agents, 2025) found the most accurate format cost 2.7x the tokens of
+  the cheapest, the same accuracy-for-tokens trade this paper measures for number notation.
 - **LLMs on structured financial data:** FinFRE-RAG (2025).
 
 ## 3 FinNum benchmark
@@ -332,8 +335,11 @@ market tables into prompts, that substitution is close to free.
 10. Tan, X., Ma, Y., & Zhang, X. (2025). *Understanding structured financial data with LLMs: a case study on fraud detection.* arXiv:2512.13040.
 11. Schopplich, J. (2025). *TOON: Token-Oriented Object Notation.* Open-source specification, first published 2 November 2025.
 12. Kutschka, L. (2026). *Notation matters: a benchmark study of token-optimized formats in agentic AI systems.* arXiv:2605.29676.
+13. Alberts, M., Gabrieli, G., & Espejo Morales, I. (2024). *Interleaving text and number embeddings to solve mathemathics problems.* 4th Workshop on Mathematical Reasoning and AI (MATH-AI), NeurIPS 2024. arXiv:2410.19353. (Title as published.)
+14. Improving Agents (2025). *Which table format do LLMs understand best? Results for 11 formats.* Industry benchmark, published 30 September 2025, updated November 2025. https://www.improvingagents.com/blog/best-input-data-format-for-llms/
 
-*References 1-12 were each checked against the arXiv or ACL Anthology record for the paper: titles,
-author lists and venues are as listed there. Two works cited in Related work still need a source:
-the 11-format table-serialization comparison (2025) and the interleaved text-and-number embeddings
-work (2024). Supply the correct citations or cut both mentions before submission.*
+*References 1-13 were each checked against the arXiv or ACL Anthology record for the paper: titles,
+author lists and venues are as listed there. Reference 14 is an industry blog benchmark, not a
+peer-reviewed publication: it tested a single model (GPT-4.1-nano) on 1,000 synthetic records with
+1,000 questions per format, and is cited here only for the accuracy-versus-token-cost trade it
+reports, not as a peer-reviewed result.*
