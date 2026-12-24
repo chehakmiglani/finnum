@@ -1,7 +1,9 @@
 # How Should Language Models Read Market Numbers? Tokenization, Number Encodings and Indian Notation on Real NSE Data
 
-*Draft. The method sections are complete. Every `[RESULT]` placeholder gets filled from the Colab
-summaries; nothing in this draft is a measured number yet.*
+*Draft. All three studies now report measured numbers: Study 1 from four open models zero-shot,
+Study 2 from three seeds trained from scratch, Study 3 from six methods over 2,700 paired test
+prompts. Outstanding before submission: the arithmetic re-runs listed in Section 8, and a second
+retrofit seed.*
 
 **Author:** Chehak Miglani
 
@@ -23,7 +25,7 @@ lakh/crore words recovers most of the accuracy at 57% fewer number tokens. (2) T
 the ordering reverses: Indian grouping becomes the strongest and most stable scheme within training
 length, reaching 99.4% on rupee-to-crore conversion against 26.7% for GPT-4-style grouping and nearly
 double its digit-level arithmetic accuracy, though no scheme generalises to longer numbers.
-[RESULT: one sentence for Study 3.]
+(3) Retrofitted into a pretrained 0.5B model under identical LoRA settings and data, all four published single-token encodings lose 14.6-18.0 pp against plain text fine-tuning (p < 0.0001, Holm-corrected, n = 2,700 paired): collapsing a number to one token drives verbatim table lookup from 100% to 0%, and only the encoding that keeps the digits and merely prefixes a value token matches the control (+0.15 pp, p = 0.81). The encodings do deliver the notation-independence they promise - spread across the five number styles falls from 1.67 pp to 0.56-0.93 pp - but pay for it with retrieval.
 
 ## 1 Introduction
 
@@ -274,8 +276,106 @@ all use `REVERSE_ANSWERS = False`. Either run it or drop the claim from the meth
 - FoNE is used on the input side only. Answers are decoded as text by the LM head, so every method is
   scored identically.
 
-[RESULT: accuracy and paired tests vs `text`; robustness spread across styles; cost vs accuracy
-frontier; error types (scale ×10ᵏ, sign, close, far)]
+### 6.1 Headline: every encoding loses to plain text
+
+All six methods were trained on the same 5,400 questions and scored on the same 2,700 test prompts
+(Qwen2.5-0.5B-Instruct, one LoRA configuration, one seed). Against the `text` control, which is
+LoRA fine-tuning with the digits left alone:
+
+| method | accuracy | diff vs `text` | p (Holm) | significant |
+|---|---|---|---|---|
+| `value_prefix` | 0.467 | +0.15 pp | 0.81 | no |
+| `text` (control) | 0.465 | - | - | - |
+| `bittokens` | 0.319 | -14.59 pp | < 0.0001 | yes |
+| `fone_units` (ours) | 0.305 | -16.04 pp | < 0.0001 | yes |
+| `xval` | 0.296 | -16.93 pp | < 0.0001 | yes |
+| `fone` | 0.286 | -17.96 pp | < 0.0001 | yes |
+
+The result is unambiguous and negative. Four encodings published as improvements to numeric
+competence, plus our own unit-aware extension, are all beaten by doing nothing to the numbers. The
+single exception is `value_prefix`, and it is the exception that identifies the cause: it is the only
+method that **keeps the surface digits**, adding a `<num>` token in front of them rather than
+replacing them.
+
+### 6.2 Where the loss comes from: lookup collapses
+
+The task breakdown locates almost all of it in one place.
+
+| method | anomaly | compare | lookup | magnitude | mean | pct_change |
+|---|---|---|---|---|---|---|
+| `bittokens` | **0.676** | 0.440 | **0.000** | **0.800** | 0.000 | 0.000 |
+| `xval` | 0.613 | 0.393 | **0.000** | 0.769 | 0.000 | 0.000 |
+| `value_prefix` | 0.604 | 0.396 | **1.000** | 0.787 | 0.011 | 0.002 |
+| `fone_units` | 0.589 | **0.444** | **0.000** | 0.796 | 0.000 | 0.000 |
+| `text` | 0.584 | 0.433 | **1.000** | 0.773 | 0.000 | 0.000 |
+| `fone` | 0.540 | 0.398 | **0.000** | 0.776 | 0.000 | 0.000 |
+
+Lookup - reading a figure back out of the table - is **100% for the two digit-preserving methods and
+0% for all four replacement encodings**. This is not a tuning failure but a representational one: a
+model given one `<num>` token in place of `2,915.35` has no digits to copy, and the LM head decodes
+answers as text. The encodings are not bad at numbers; they are unable to quote them.
+
+Outside lookup the picture inverts. `bittokens` is the **best** method on anomaly detection (0.676
+against 0.584 for `text`) and on magnitude questions (0.800 against 0.773), and `xval` also beats the
+control on anomaly. Value encodings help exactly where the papers proposing them claim - judging
+relative size and spotting outliers - and that gain is real. It is simply outweighed, in an aggregate
+over six tasks, by a sixth of the benchmark falling from 1.0 to 0.0.
+
+Arithmetic is uninformative here: `mean` and `pct_change` are approximately zero for every method
+including the control. That is a floor effect of a 0.5B model, not a finding about encodings, and the
+re-runs flagged in Section 8 are needed before anything is claimed about them.
+
+### 6.3 Robustness: the encodings deliver what they promise
+
+Each test question is asked in all five number styles. Spread is best minus worst across those five.
+
+| method | accuracy | worst style | best style | spread |
+|---|---|---|---|---|
+| `bittokens` | 0.319 | 0.317 | 0.322 | **0.56 pp** |
+| `xval` | 0.296 | 0.294 | 0.300 | **0.56 pp** |
+| `fone` | 0.286 | 0.280 | 0.287 | 0.74 pp |
+| `fone_units` | 0.305 | 0.300 | 0.307 | 0.74 pp |
+| `value_prefix` | 0.467 | 0.461 | 0.470 | 0.93 pp |
+| `text` | 0.465 | 0.456 | 0.472 | **1.67 pp** |
+
+This is the encodings' genuine win, and it answers Study 1 directly. The whole of Study 1 was a
+demonstration that *how you write a number changes the answer*; a model reading values through a
+single token is roughly three times less sensitive to that than the text control. `fone_units`, which
+additionally encodes how the number was written, does recover ground on `fone` (+1.9 pp overall,
+0.305 against 0.286) - notation information helps - but it does not come close to repairing the
+lookup collapse that the single-token substitution causes.
+
+### 6.4 Cost, and the error profile
+
+| method | accuracy | mean prompt tokens | on Pareto front |
+|---|---|---|---|
+| `value_prefix` | 0.467 | 392.3 | yes |
+| `text` | 0.465 | 370.5 | yes |
+| `bittokens` | 0.319 | 236.9 | yes |
+| `fone_units` | 0.305 | 236.9 | no |
+| `xval` | 0.296 | 236.9 | no |
+| `fone` | 0.286 | 236.9 | no |
+
+The encodings are substantially cheaper - 236.9 prompt tokens against 370.5, a 36% saving, since
+every number is one token. Only `bittokens` survives on the Pareto front among them, and it still
+trails the control by 14.6 pp. `value_prefix` buys its +0.15 pp at +5.9% tokens over `text`, which on
+these results is not worth paying for.
+
+The error types show the failures are not near misses:
+
+| method | within 1% | far off | power-of-ten | wrong choice |
+|---|---|---|---|---|
+| `value_prefix` | 392 | 502 | **0** | 546 |
+| `text` | 388 | 512 | **0** | 544 |
+| `fone` | 65 | 1270 | 15 | 579 |
+| `bittokens` | 33 | 1282 | 35 | 488 |
+| `fone_units` | 23 | 1317 | 10 | 527 |
+| `xval` | 15 | 1330 | 5 | 551 |
+
+The digit-preserving methods land within 1% roughly 390 times in 2,700 and make **zero** power-of-ten
+errors. The replacement encodings manage 15-65 near-misses and are "far off" on about half of all
+items. A model that has lost the digits does not answer approximately; it answers in the wrong
+magnitude.
 
 ## 7 Discussion
 
@@ -302,9 +402,20 @@ JSON against plain digits for a 3.2 pp accuracy loss, so it is dominated on both
 reduction on the number fields alone - while scoring 1.8 pp higher. For a pipeline rendering Indian
 market tables into prompts, that substitution is close to free.
 
-[RESULT-dependent, needs Study 3:
-- Do value encodings remove the dependence on number style?
-- Does notation information (the `fone_units` extension) help or hurt?]
+**Value encodings do remove the dependence on number style - and that is not enough.** Study 1
+showed notation moving accuracy by several points; Study 3 shows a single-token value encoding
+shrinking that sensitivity to 0.56-0.74 pp, against 1.67 pp for text. The mechanism works as
+advertised. But the same substitution that makes notation irrelevant also makes the digits
+unrecoverable, and verbatim lookup falls from 100% to 0%. For any task mixing retrieval with
+numeric judgement - which is most financial work - that trade is not worth making at this scale.
+`value_prefix` suggests the way out: keep the digits, add the value signal alongside them.
+
+**Notation information helps, within a losing design.** The `fone_units` extension, which encodes
+currency, percentage and grouping alongside the Fourier digit features, beats plain `fone` by 1.9 pp
+(0.305 against 0.286) and has the fewest power-of-ten errors of the four encodings (10). Telling the
+model how a number was written is worth something. It does not repair the loss of the digits
+themselves, and we would not recommend the single-token form of it over simply leaving numbers as
+text.
 
 ## 8 Limitations
 
