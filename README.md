@@ -49,7 +49,7 @@ Code is under `src/finnum/`. The GPU notebooks run on free Google Colab or Kaggl
 | mean | Average close over these 7 days? | number (2 dp) |
 | compare | Which moved more vs previous close: A or B? | symbol |
 | magnitude | Which of these 5 had the highest turnover? (units differ across rows in scaled styles) | symbol |
-| anomaly | Was today's volume > 3× the 20-day average? (balanced, ambiguous ratios excluded) | yes/no |
+| anomaly | Was today's volume > 3× the 20-day average? (ambiguous ratios excluded) | yes/no |
 
 ## Design decisions
 
