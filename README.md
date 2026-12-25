@@ -1,27 +1,44 @@
-# FinNum: how should LLMs read market numbers?
+# FinNum: how should language models read market numbers?
 
-FinNum is a benchmark and three studies on **real NSE market data**. They ask how the way numbers
-reach a language model affects both **accuracy** and **token cost**. That covers writing style
-(1,234,567 vs 12,34,567 vs 12.35 lakh), tokenization (digits grouped from the left, from the right,
-in lakh/crore pairs, or one at a time), and single-token number encodings (xVal, FoNE, BitTokens,
-value prefix, plus our unit-aware variant).
+[![tests](https://github.com/chehakmiglani/finnum/actions/workflows/tests.yml/badge.svg)](https://github.com/chehakmiglani/finnum/actions/workflows/tests.yml)
 
-> **Status:** all code is written and tested (100+ tests). The GPU experiments run on free Google
-> Colab. See **[RUNNING.md](RUNNING.md)** for the run order. There are no results yet, so the numbers
-> in this README are sanity checks on synthetic data, not findings. The paper draft is in
-> [`paper/draft.md`](paper/draft.md).
+The same value can reach a language model as `12345678`, `1,23,45,678` or `1.23 crore`. FinNum measures
+how much that choice matters, for **accuracy** and for **token cost**, using real prices from India's
+National Stock Exchange (NSE).
 
-## Structure
+**[Read the paper (PDF)](paper/FinNum_draft.pdf)** · [Markdown version](paper/draft.md) · [How to run it](RUNNING.md)
 
-| Week | What | Code | Notebook |
+## Results
+
+| Study | Question | Finding |
+|---|---|---|
+| **1. Reading** | How well do 4 open models read each number style without training? | Plain digits score 48.9% and Indian commas 45.7%, while Indian commas cost 11–15% more tokens than plain digits |
+| **2. Learning** | Which digit grouping works best when a small model is trained from scratch? | Indian grouping: 99.4% on rupee-to-crore conversion, against 26.7% for GPT-4-style grouping |
+| **3. Encoding** | Does replacing each number with a single token help? | No. Four such methods score 32–34%, against 64% for plain text, because the model can no longer quote a figure |
+
+![Indian commas score lowest for pretrained models but Indian grouping scores highest for models trained on it](docs/figures/indian_grouping.png)
+
+![Plain text and value prefix score about 63 to 64 percent; four methods that replace digits score 32 to 34 percent](docs/figures/encodings.png)
+
+**In practice:** when prompting today's models with Indian market data, write large values in lakh or crore
+words instead of Indian commas. That used 57% fewer tokens on the turnover figures and scored slightly higher (1.8 points).
+
+**Read these with care.** The models are small, and the data covers 15 stocks in one market. Most Study 1
+differences are not statistically significant on their own. Study 3 uses one training seed, and our own
+method, `fone_units`, did not improve on the FoNE encoding it extends. No grouping in Study 2 handled
+numbers longer than those seen in training. The paper lists every limitation.
+
+## What is in the repository
+
+| Part | What it does | Code | Notebook |
 |---|---|---|---|
-| 1 | FinNum benchmark: 6 tasks × 5 number styles × 3 table formats, paired by question; NSE/AMFI loaders; token audit | `numbers/`, `data/`, `benchmark/`, `audit/` | (CLI: `python -m finnum`) |
-| 2 | Zero-shot evaluation of 4 open LLMs, with paired McNemar tests, Wilson CIs and cost vs accuracy | `eval/` | `02_baseline_eval_colab.ipynb` |
-| 3 | Tiny GPTs trained from scratch that differ only in digit grouping (`l2r3`, `r2l3`, `indian`, `digit`); longer-number generalisation; reversed-answer ablation | `tokexp/` | `03_tokenization_from_scratch_colab.ipynb` |
-| 4–5 | xVal, FoNE, BitTokens and value-prefix retrofitted into Qwen2.5-0.5B with LoRA; date-based split | `retrofit/` | `04_retrofit_number_encodings_colab.ipynb` |
-| 6 | **Ours, `fone_units`:** Fourier value features plus how the number was written (₹, %, lakh/crore, grouping) | `retrofit/features.py` | (same notebook) |
-| 7 | Cross-study analysis: robustness to number style, cost vs accuracy, error types (×10ᵏ scale errors) | `analysis.py` | `05_final_analysis_colab.ipynb` |
-| 8 | Paper draft, run guide | `paper/`, `RUNNING.md` | |
+| Benchmark | 6 tasks × 5 number styles × 3 table formats, with token counts | `benchmark/`, `numbers/`, `data/`, `audit/` | command line |
+| Study 1 | Zero-shot evaluation of 4 open models | `eval/` | `02_baseline_eval_colab.ipynb` |
+| Study 2 | Small GPTs that differ only in digit grouping | `tokexp/` | `03_tokenization_from_scratch_*.ipynb` |
+| Study 3 | xVal, FoNE, BitTokens, value prefix and `fone_units` added to Qwen2.5-0.5B with LoRA | `retrofit/` | `04_retrofit_number_encodings_*.ipynb` |
+| Analysis | Significance tests, robustness, cost against accuracy, error types | `analysis.py` | `05_final_analysis_colab.ipynb` |
+
+Code is under `src/finnum/`. The GPU notebooks run on free Google Colab or Kaggle.
 
 ## Benchmark tasks
 
@@ -34,14 +51,14 @@ value prefix, plus our unit-aware variant).
 | magnitude | Which of these 5 had the highest turnover? (units differ across rows in scaled styles) | symbol |
 | anomaly | Was today's volume > 3× the 20-day average? (balanced, ambiguous ratios excluded) | yes/no |
 
-## Design decisions worth knowing
+## Design decisions
 
 - **Paired design.** Every question exists in all 15 renderings with one gold answer, so styles are
   compared on the *same* questions (exact McNemar, Holm-corrected). A test re-derives every gold answer
   from the rendered prompt text alone.
-- **No leakage.** In week 3, test operands come from values held out of training. In weeks 4–6,
+- **No leakage.** In Study 2, test operands come from values held out of training. In Study 3,
   test questions come only from the last 120 trading days.
-- **Fair length test (week 3).** Random position offsets during training mean longer test numbers
+- **Fair length test (Study 2).** Random position offsets during training mean longer test numbers
   don't land on untrained position embeddings.
 - **Digit-exact FoNE features.** A unit test decodes them back to the original number for values up
   to 10¹².
@@ -65,18 +82,11 @@ python -m finnum download-nse --start 2023-10-02 --end 2026-10-08 \
     --symbols RELIANCE,TCS,INFY,HDFCBANK,ICICIBANK,SBIN,ITC,LT,MRF,YESBANK
 ```
 
-To rebuild the Colab notebooks after a code change, run `cd scripts && python make_notebook.py &&
-python make_notebook_week3.py && python make_notebook_week4.py && python make_notebook_week7.py`.
-`python scripts/run_offline.py notebooks/*.ipynb` executes every notebook without a GPU, with fake
-models, to check all the non-GPU cells.
+## Development
 
-## Sanity checks on synthetic data (not results)
-
-- Indian grouping costs more tokens than international grouping: 12,345,678 is 5 pieces and
-  1,23,45,678 is 7.
-- Scale words cut large numbers from about 13 digit-level tokens to about 6, at the cost of precision.
-- Splitting digits from the left or the right gives the same token count but different place-value
-  alignment, so that choice can only affect accuracy (week 3 tests it).
+- `scripts/make_notebook*.py` rebuild the Colab notebooks after a code change. Run them from `scripts/`.
+- `python scripts/run_offline.py notebooks/*.ipynb` runs the notebooks without a GPU, using fake models.
+- `python scripts/make_readme_figures.py` rebuilds the charts above from saved results.
 
 ## Data notes
 
@@ -84,3 +94,8 @@ models, to check all the non-GPU cells.
   is an approximation, so state the source used in any write-up.
 - `data/sample/` is synthetic. Never report it as market data.
 - `data/raw/` and `data/private/` are git-ignored.
+- Raw model outputs are not in the repository. The paper reports the results in full.
+
+## Citation
+
+Use GitHub's **Cite this repository** button, or [CITATION.cff](CITATION.cff).

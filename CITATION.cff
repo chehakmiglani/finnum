@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use FinNum, please cite it as below."
+title: "How Should Language Models Read Market Numbers? Tokenization, Number Encodings and Indian Notation on Real NSE Data"
+type: software
+authors:
+  - family-names: Miglani
+    given-names: Chehak
+version: 0.8.0
+date-released: 2026-12-25
+repository-code: "https://github.com/chehakmiglani/finnum"

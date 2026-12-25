@@ -12,17 +12,17 @@ Colab asks for permission to access Google Drive the first time. Click **Connect
 
 ## Order
 
-| # | Notebook | Quick test | Full run | Paste back to Claude |
+| # | Notebook | Quick test | Full run | Finished when it prints |
 |---|---|---|---|---|
-| 1 | `02_baseline_eval_colab.ipynb` (week 2) | `QUICK_TEST = 5`, ~5–10 min | `QUICK_TEST = 0`, ~1–2 h (Phi-3.5 is the slow one) | last cell, ends with `FINNUM_SUMMARY_DONE` |
-| 2 | `03_tokenization_from_scratch_colab.ipynb` (week 3) | `QUICK_TEST = True`, ~5 min | `QUICK_TEST = False`, 12 small models | last cell, ends with `FINNUM_W3_DONE` |
-| 3 | `04_retrofit_number_encodings_colab.ipynb` (weeks 4–6) | `QUICK_TEST = True`, ~10–15 min | `QUICK_TEST = False`, 6 methods | last cell, ends with `FINNUM_W46_DONE` |
-| 4 | `05_final_analysis_colab.ipynb` (week 7) | n/a (no GPU needed) | runs in minutes | last cell, ends with `FINNUM_W7_DONE` |
+| 1 | `02_baseline_eval_colab.ipynb` (week 2) | `QUICK_TEST = 5`, ~5–10 min | `QUICK_TEST = 0`, ~1–2 h (Phi-3.5 is the slow one) | `FINNUM_SUMMARY_DONE` |
+| 2 | `03_tokenization_from_scratch_colab.ipynb` (week 3) | `QUICK_TEST = True`, ~5 min | `QUICK_TEST = False`, 12 small models | `FINNUM_W3_DONE` |
+| 3 | `04_retrofit_number_encodings_colab.ipynb` (weeks 4–6) | `QUICK_TEST = True`, ~10–15 min | `QUICK_TEST = False`, 6 methods | `FINNUM_W46_DONE` |
+| 4 | `05_final_analysis_colab.ipynb` (week 7) | n/a (no GPU needed) | runs in minutes | `FINNUM_W7_DONE` |
 
 These times are estimates. Each notebook prints a live estimate of the time left while it runs.
 
 **Do all the quick tests first.** They catch problems in minutes instead of hours. If a cell fails,
-copy the red error text and paste it to Claude.
+read the red error text and check the table of common problems below.
 
 ## Data
 
