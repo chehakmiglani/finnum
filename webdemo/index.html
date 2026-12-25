@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinNum: explore the results</title>
+<meta name="description" content="Explore how the way a number is written changes what language models get right.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111a2e'/%3E%3Cpath d='M7 8h16v5H7zM7 16h11v5H7z' fill='%233987e5'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme:dark; --bg:#0b1120; --card:#111a2e; --line:#24314e; --ink:#e6ebf5; --muted:#9aa7bf; --blue:#3987e5; --grey:#c98500; }
+* { box-sizing:border-box; margin:0 }
+body { background:var(--bg); color:var(--ink); font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif }
+.wrap { max-width:1000px; margin:0 auto; padding:24px 20px 56px }
+a { color:#8fbcf5 }
+header { display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; align-items:baseline }
+h1 { font-size:26px; line-height:1.2 } h2 { font-size:20px; line-height:1.3 }
+.muted { color:var(--muted); font-size:14px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-top:18px }
+.card > p { margin-top:6px; max-width:80ch }
+.controls { display:flex; flex-wrap:wrap; gap:12px 16px; margin:16px 0 }
+label { display:grid; gap:4px; font-size:13px; color:var(--muted) }
+select, input { font:inherit; font-size:15px; color:var(--ink); background:#18233c; border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:42px }
+input { width:260px; max-width:100% }
+:focus-visible { outline:2px solid #8fb7ff; outline-offset:2px }
+.styles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px }
+.styles div { border:1px solid var(--line); border-radius:10px; padding:10px 14px }
+.styles output { display:block; font:600 18px Consolas,ui-monospace,monospace; overflow-wrap:anywhere }
+table { width:100%; border-collapse:collapse; table-layout:fixed }
+th:first-child { width:210px } th:last-child { width:140px }
+th { text-align:left; font-size:13px; color:var(--muted); font-weight:600; padding:0 12px 6px 0 }
+td { padding:7px 12px 7px 0; vertical-align:middle }
+td:first-child { width:210px } td:last-child, th:last-child { text-align:right; padding-right:0; white-space:nowrap }
+.track { position:relative; display:flex; align-items:center; gap:10px; height:26px }
+.bar { height:20px; border-radius:0 4px 4px 0; background:var(--blue); min-width:1px; flex:none } .bar.g { background:var(--grey) }
+.num { font-variant-numeric:tabular-nums; font-size:15px }
+.dot { position:absolute; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:#fff; border:2px solid var(--card) }
+.runs .num:not(td) { position:absolute; right:0 }
+.legend { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:13px; color:var(--muted); margin-bottom:8px }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; background:var(--blue); margin-right:6px; vertical-align:-1px } .legend .g { background:var(--grey) } .legend .d { width:10px; height:10px; border-radius:50%; background:#fff }
+.say { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:15px }
+@media (max-width:640px) {
+  .card { padding:18px 16px } .controls label { flex:1 1 42% } .controls select { width:100% }
+  thead { display:none } tr { display:grid; grid-template-columns:1fr auto; padding:7px 0 } td { padding:0 } td:first-child { width:auto; font-size:15px }
+  td:nth-child(2) { grid-column:1 / -1; grid-row:2 } td:last-child { font-size:13px; color:var(--muted); align-self:center }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>How should language models read market numbers?</h1>
+    <p class="muted">Explore the results of FinNum, a benchmark and three studies using real NSE prices</p></div>
+    <p class="muted"><a href="https://github.com/chehakmiglani/finnum/blob/main/paper/FinNum_draft.pdf">Draft paper</a> · <a href="https://github.com/chehakmiglani/finnum">Source code</a> · <a href="/work/finnum">Case study</a></p>
+  </header>
+
+  <section class="card">
+    <h2>One number, five ways to write it</h2>
+    <p>Each style reaches a language model as different pieces of text, even though the value is the same.</p>
+    <div class="controls"><label>Type a number <input id="n" inputmode="decimal" value="12345678" maxlength="18" autocomplete="off"></label></div>
+    <div class="styles" id="styles" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Study 1: how well do existing models read each style?</h2>
+    <p>Four open models answered the same questions in every style, without any extra training.</p>
+    <div class="controls">
+      <label>Model <select id="m1"></select></label><label>Question <select id="t1"></select></label><label>Table format <select id="f1"></select></label>
+    </div>
+    <table><thead><tr><th>Number style</th><th>Accuracy</th><th>Tokens per prompt</th></tr></thead><tbody id="r1"></tbody></table>
+    <p class="say" id="s1" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Study 2: which digit grouping is easiest to learn?</h2>
+    <p>Small models were trained from scratch, identical except for how they split digits. Each grouping was trained three times.</p>
+    <div class="controls">
+      <label>Skill <select id="t2"></select></label>
+      <label>Test numbers <select id="l2"><option value="id">Same length as training</option><option value="ood">Longer than training</option></select></label>
+    </div>
+    <div class="legend"><span><i></i>Average of 3 runs</span><span><i class="d"></i>One run</span></div>
+    <table><thead><tr><th>Digit grouping</th><th>Accuracy</th><th>Range of runs</th></tr></thead><tbody id="r2"></tbody></table>
+    <p class="say" id="s2" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Study 3: does turning a number into one token help?</h2>
+    <p>Six methods were added to the same model, Qwen2.5-0.5B, and trained on the same questions.</p>
+    <div class="controls">
+      <label>Question <select id="t3"></select></label><label>Number style <select id="y3"></select></label>
+      <label>Scoring <select id="c3"><option value="5">Accept near-correct answers</option><option value="6">Exact answers only</option></select></label>
+    </div>
+    <div class="legend"><span><i></i>Keeps the digits</span><span><i class="g"></i>Replaces them with one token</span></div>
+    <table><thead><tr><th>Method</th><th>Accuracy</th><th>Tokens per prompt</th></tr></thead><tbody id="r3"></tbody></table>
+    <p class="say" id="s3" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Before you draw conclusions</h2>
+    <p>The models are small, and the data covers 15 stocks in one market. Narrow filters leave few questions, so differences of a few points are often chance. In Study 1, each model’s results were tested against plain digits in a CSV table. Only two were significantly different, both for Phi-3.5-mini reading Markdown tables. Study 3 used one training run per method. The paper is a draft and has not been peer reviewed.</p>
+    <p>“Near-correct” means within 1% for averages and within 0.5 percentage points for percentage changes. Study 1 always uses this scoring.</p>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id)
+const STYLE = { plain: 'Plain digits', intl: 'International commas', indian: 'Indian commas', scaled_indian: 'Lakh / crore words', scaled_intl: 'Million / billion words' }
+const TASK = { lookup: 'Find a price in the table', mean: 'Average several prices', pct_change: 'Work out a % change', compare: 'Which of two moved more?', magnitude: 'Which had the most turnover?', anomaly: 'Was volume unusually high?' }
+const CHANCE = { compare: 50, magnitude: 20, anomaly: 50 }
+const FORMAT = { csv: 'CSV', markdown: 'Markdown', json: 'JSON' }
+const SCHEME = { indian: 'Indian (lakh / crore)', digit: 'Single digits', r2l3: 'Threes, from the right', l2r3: 'Threes, from the left (GPT-4 style)' }
+const SKILL = { cr: 'Convert rupees to crore', cmp: 'Compare two numbers', add: 'Add', sub: 'Subtract', pct: 'Percentage change' }
+const METHOD = { text: 'Plain text (control)', value_prefix: 'Value prefix', xval: 'xVal', fone: 'FoNE', bittokens: 'BitTokens', fone_units: 'fone_units (our method)' }
+const pc = v => v.toFixed(1) + '%'
+
+// Same rules as src/finnum/numbers/formats.py, on integers (value in hundredths) so rounding is exact.
+function group(s, kind) {
+  if (kind === 'none') return s
+  const size = kind === 'indian' ? 2 : 3, out = [s.slice(-3)]
+  for (s = s.slice(0, -3); s; s = s.slice(0, -size)) out.unshift(s.slice(-size))
+  return out.join(',')
+}
+function render(text, style) {
+  const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(text); if (!m) return null
+  let c = BigInt(m[2] + (m[3] || '').padEnd(2, '0')), dec = m[3] ? 2 : 0, word = ''
+  const scales = { scaled_indian: [[10n ** 7n, 'crore'], [10n ** 5n, 'lakh']], scaled_intl: [[10n ** 9n, 'billion'], [10n ** 6n, 'million']] }[style] || []
+  for (const [size, w] of scales) if (c >= size * 100n) { c = (2n * c + size) / (2n * size); dec = 2; word = ' ' + w; break }
+  const whole = (c / 100n).toString(), kind = style === 'plain' ? 'none' : style.endsWith('indian') ? 'indian' : 'intl'
+  return m[1] + group(whole, kind) + (dec ? '.' + (c % 100n).toString().padStart(2, '0') : '') + word
+}
+function numbers() {
+  const text = $('n').value.replace(/[,\s₹]/g, ''), ok = render(text, 'plain')
+  $('styles').innerHTML = ok === null ? '<p class="muted">Enter digits only, with up to two decimal places, such as 12345678 or 2915.35.</p>'
+    : Object.entries(STYLE).map(([k, v]) => `<div><output>${render(text, k)}</output><span class="muted">${v}</span></div>`).join('')
+}
+
+const options = (id, map, all) => $(id).innerHTML = (all ? `<option value="">${all}</option>` : '') + Object.entries(map).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')
+const total = (cells, keep, col) => { let n = 0, c = 0, t = 0; for (const x of cells) if (keep(x)) { n += x[4]; c += x[col]; t += x[7] } return { n, acc: 100 * c / n, tok: t / n } }
+const row = (name, v, last, grey, dots = []) => `<tr${dots.length ? ' class="runs"' : ''}><td>${name}</td><td><div class="track"><div class="bar${grey ? ' g' : ''}" style="width:calc((100% - 70px) * ${v / 100})"></div><span class="num">${pc(v)}</span>${dots.map(d => `<i class="dot" style="left:calc((100% - 70px) * ${d / 100})"></i>`).join('')}</div></td><td class="num">${last}</td></tr>`
+const chance = t => CHANCE[t] ? ` Guessing at random would score about ${CHANCE[t]}%.` : ''
+const names = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0]
+function range(rows) {
+  const hi = Math.max(...rows.map(r => r.acc)), lo = Math.min(...rows.map(r => r.acc)), at = v => names(rows.filter(r => Math.abs(r.acc - v) < 1e-9).map(r => r.name))
+  return hi - lo < 1e-9 ? `All scored ${pc(hi)}.` : `Highest: ${at(hi)}, ${pc(hi)}. Lowest: ${at(lo)}, ${pc(lo)}.`
+}
+
+let D
+function one() {
+  const m = $('m1').value, t = D.tasks.indexOf($('t1').value), f = D.formats.indexOf($('f1').value)
+  const rows = D.styles.map((s, i) => ({ name: STYLE[s], ...total(D.study1.cells, x => x[2] === i && (m === '' || x[0] === +m) && (t < 0 || x[1] === t) && (f < 0 || x[3] === f), 5) }))
+  $('r1').innerHTML = rows.map(r => row(r.name, r.acc, Math.round(r.tok) + ' tokens')).join('')
+  $('s1').textContent = `${range(rows)} Each bar covers ${rows[0].n.toLocaleString('en-IN')} prompts.${chance($('t1').value)}`
+}
+function two() {
+  const t = $('t2').value, l = $('l2').value
+  const rows = Object.keys(SCHEME).map(s => { const v = D.study2[s].map(r => 100 * r[l][t]); return { name: SCHEME[s], v, acc: v.reduce((a, b) => a + b) / v.length } })
+  $('r2').innerHTML = rows.map(r => row(r.name, r.acc, `${pc(Math.min(...r.v))} to ${pc(Math.max(...r.v))}`, false, r.v)).join('')
+  const spread = rows.reduce((a, b) => Math.max(...b.v) - Math.min(...b.v) > Math.max(...a.v) - Math.min(...a.v) ? b : a)
+  $('s2').textContent = range(rows) + (Math.max(...spread.v) - Math.min(...spread.v) > 15 ? ` Runs varied most for ${spread.name}, so treat its average with care.` : '') + (t === 'cmp' ? ' Guessing at random would score about 50%.' : '')
+}
+function three() {
+  const t = D.tasks.indexOf($('t3').value), y = D.styles.indexOf($('y3').value), col = +$('c3').value
+  const rows = D.study3.methods.map((k, i) => ({ k, name: METHOD[k], ...total(D.study3.cells, x => x[0] === i && (t < 0 || x[1] === t) && (y < 0 || x[2] === y), col) }))
+  $('r3').innerHTML = rows.map(r => row(r.name, r.acc, Math.round(r.tok) + ' tokens', r.k !== 'text' && r.k !== 'value_prefix')).join('')
+  const why = { lookup: ' A model that sees one token instead of the digits has nothing to copy back.', pct_change: ' No method really solved this: the models kept repeating a few fixed answers.' }[$('t3').value] || ''
+  $('s3').textContent = `${range(rows)}${why} Each bar covers ${rows[0].n.toLocaleString('en-IN')} prompts.${chance($('t3').value)}`
+}
+
+$('n').oninput = numbers; numbers()
+fetch('data.json').then(r => { if (!r.ok) throw Error(r.status); return r.json() }).then(d => {
+  D = d
+  $('m1').innerHTML = '<option value="">All four models</option>' + d.study1.models.map((m, i) => `<option value="${i}">${m.split('/')[1].replace('-Instruct', '').replace('-instruct', '')}</option>`).join('')
+  options('t1', TASK, 'All questions'); options('f1', FORMAT, 'All formats'); options('t2', SKILL); options('t3', TASK, 'All questions'); options('y3', STYLE, 'All styles')
+  for (const [f, ids] of [[one, ['m1', 't1', 'f1']], [two, ['t2', 'l2']], [three, ['t3', 'y3', 'c3']]]) { ids.forEach(i => $(i).onchange = f); f() }
+}).catch(() => ['s1', 's2', 's3'].forEach(i => $(i).textContent = 'The results didn’t load. Refresh the page to try again.'))
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ The same value can reach a language model as `12345678`, `1,23,45,678` or `1.23 
 how much that choice matters, for **accuracy** and for **token cost**, using real prices from India's
 National Stock Exchange (NSE).
 
-**[Read the paper (PDF)](paper/FinNum_draft.pdf)** · [Markdown version](paper/draft.md) · [How to run it](RUNNING.md)
+**[Explore the results](https://chehakmiglani.github.io/finnum/)** · **[Read the paper (PDF)](paper/FinNum_draft.pdf)** · [Markdown version](paper/draft.md) · [How to run it](RUNNING.md)
 
 ## Results
 
@@ -87,6 +87,7 @@ python -m finnum download-nse --start 2023-10-02 --end 2026-10-08 \
 - `scripts/make_notebook*.py` rebuild the Colab notebooks after a code change. Run them from `scripts/`.
 - `python scripts/run_offline.py notebooks/*.ipynb` runs the notebooks without a GPU, using fake models.
 - `python scripts/make_readme_figures.py` rebuilds the charts above from saved results.
+- `python webdemo/build_data.py` rebuilds the data behind the [results page](https://chehakmiglani.github.io/finnum/).
 
 ## Data notes
 
