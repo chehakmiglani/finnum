@@ -35,7 +35,7 @@ numbers longer than those seen in training. The paper lists every limitation.
 | Benchmark | 6 tasks × 5 number styles × 3 table formats, with token counts | `benchmark/`, `numbers/`, `data/`, `audit/` | command line |
 | Study 1 | Zero-shot evaluation of 4 open models | `eval/` | `02_baseline_eval_colab.ipynb` |
 | Study 2 | Small GPTs that differ only in digit grouping | `tokexp/` | `03_tokenization_from_scratch_*.ipynb` |
-| Study 3 | xVal, FoNE, BitTokens, value prefix and `fone_units` added to Qwen2.5-0.5B with LoRA | `retrofit/` | `04_retrofit_number_encodings_*.ipynb` |
+| Study 3 | xVal, FoNE, BitTokens, value prefix and `fone_units` added to Qwen2.5-0.5B with LoRA | `retrofit/` | `04_retrofit_number_encodings_*.ipynb`, `06_study3_more_runs_kaggle.ipynb` |
 | Analysis | Significance tests, robustness, cost against accuracy, error types | `analysis.py` | `05_final_analysis_colab.ipynb` |
 
 Code is under `src/finnum/`. The GPU notebooks run on free Google Colab or Kaggle.
@@ -100,3 +100,8 @@ python -m finnum download-nse --start 2023-10-02 --end 2026-10-08 \
 ## Citation
 
 Use GitHub's **Cite this repository** button, or [CITATION.cff](CITATION.cff).
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). It does not cover the paper in `paper/`, or NSE market data, which
+belongs to the exchange and is not included here.
